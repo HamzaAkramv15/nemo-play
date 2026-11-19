@@ -80,7 +80,7 @@ pub struct App {
     scratch_clean: bool,
     frame_pending: bool,
     anim: bool,
-    zones: Vec<yami_px::ui::Zone<Act>>,
+    zones: Vec<nemo_px::ui::Zone<Act>>,
     fonts: Fonts,
     icons: Icons,
     p: P,
@@ -96,7 +96,7 @@ fn pictures() -> std::path::PathBuf {
 
 pub fn run(mut p: P) -> i32 {
     let Ok(conn) = Connection::connect_to_env() else {
-        eprintln!("yami-play: no Wayland display");
+        eprintln!("nemo-play: no Wayland display");
         return 1;
     };
     let Ok((globals, mut queue)) = registry_queue_init::<App>(&conn) else { return 1 };
@@ -123,7 +123,7 @@ pub fn run(mut p: P) -> i32 {
         ("osd-level", "0".into()),
         ("idle", "yes".into()),
         ("keep-open", "yes".into()),
-        ("audio-client-name", "yami-play".into()),
+        ("audio-client-name", "nemo-play".into()),
         ("volume-max", "130".into()),
         ("sub-auto", "fuzzy".into()),
         // программный рендер: билинейный масштаб заметно дешевле lanczos, пиксельный режим — point
@@ -135,20 +135,20 @@ pub fn run(mut p: P) -> i32 {
         ("watch-later-dir", state.join("watch_later").to_string_lossy().to_string()),
         ("watch-later-options", "start,aid,sid".into()),
         ("screenshot-dir", pics.to_string_lossy().to_string()),
-        ("screenshot-template", "yami-play-%F-%P".into()),
+        ("screenshot-template", "nemo-play-%F-%P".into()),
         ("screenshot-format", "png".into()),
     ];
-    // свои опции mpv поверх наших: YAMI_PLAY_OPTS="hwdec=no,zimg-scaler=spline36"
-    let extra = std::env::var("YAMI_PLAY_OPTS").unwrap_or_default();
+    // свои опции mpv поверх наших: NEMO_PLAY_OPTS="hwdec=no,zimg-scaler=spline36"
+    let extra = std::env::var("NEMO_PLAY_OPTS").unwrap_or_default();
     let mut o: Vec<(&str, &str)> = opts.iter().map(|(k, v)| (*k, v.as_str())).collect();
     o.extend(extra.split(',').filter_map(|kv| kv.split_once('=')).map(|(k, v)| (k.trim(), v.trim())));
     let mpv = match Mpv::new(&o, Box::new(move || ping.ping())) {
         Ok(m) => m,
         Err(e) => {
-            eprintln!("yami-play: {e}");
+            eprintln!("nemo-play: {e}");
             // без libmpv играть нечем: скажем, какой пакет поставить
             let msg = crate::tf!("нет {} — поставь пакет mpv (libmpv)", "no {}: install the mpv package (libmpv)", "{} ausente: instale o pacote mpv (libmpv)", e);
-            let _ = std::process::Command::new("notify-send").args(["-a", "yami-play", "yami-play", &msg]).status();
+            let _ = std::process::Command::new("notify-send").args(["-a", "nemo-play", "nemo-play", &msg]).status();
             return 2;
         }
     };
@@ -197,7 +197,7 @@ pub fn run(mut p: P) -> i32 {
     let shm = Shm::bind(&globals, &qh).expect("wl_shm");
     let surface = compositor.create_surface(&qh);
     let window = xdg.create_window(surface, WindowDecorations::RequestServer, &qh);
-    window.set_app_id("yami-play");
+    window.set_app_id("nemo-play");
     window.set_title(p.win_title());
     window.set_min_size(Some((420, 260)));
     window.commit();
@@ -386,7 +386,7 @@ impl App {
     fn draw(&mut self) {
         self.dirty = false;
         let (w, h) = (self.p.w, self.p.h);
-        let (pw, ph) = if self.hidpi.is_none() || self.scale == 1.0 { (w, h) } else { yami_px::gfx::phys(w, h, self.scale) };
+        let (pw, ph) = if self.hidpi.is_none() || self.scale == 1.0 { (w, h) } else { nemo_px::gfx::phys(w, h, self.scale) };
         let up = (pw, ph) != (w, h);
         let need = (pw * ph * 4) as usize;
         if self.pool.as_ref().map(|p| p.len() < need).unwrap_or(true) {
@@ -406,9 +406,9 @@ impl App {
             let t = &self.p.look.theme;
             let c = if t.light { t.text.0 } else { t.bg.0 } | 0xff00_0000;
             let mut cv = Canvas::new(out, pw, ph);
-            for r in [yami_px::gfx::R::new(0, 0, pw, mt), yami_px::gfx::R::new(0, ph - mb, pw, mb), yami_px::gfx::R::new(0, mt, ml, ph - mt - mb), yami_px::gfx::R::new(pw - mr, mt, mr, ph - mt - mb)] {
+            for r in [nemo_px::gfx::R::new(0, 0, pw, mt), nemo_px::gfx::R::new(0, ph - mb, pw, mb), nemo_px::gfx::R::new(0, mt, ml, ph - mt - mb), nemo_px::gfx::R::new(pw - mr, mt, mr, ph - mt - mb)] {
                 if !r.empty() {
-                    cv.set(r, yami_px::gfx::C(c));
+                    cv.set(r, nemo_px::gfx::C(c));
                 }
             }
         }
@@ -435,9 +435,9 @@ impl App {
             // SAFETY: тот же буфер пула; прошлая ссылка `out` больше не используется
             let out = unsafe { std::slice::from_raw_parts_mut(out_ptr, out_len) };
             if !video {
-                yami_px::gfx::upscale(&scratch, w, h, out, pw, ph);
+                nemo_px::gfx::upscale(&scratch, w, h, out, pw, ph);
             } else if drew {
-                yami_px::gfx::overlay_up(&scratch, w, h, out, pw, ph);
+                nemo_px::gfx::overlay_up(&scratch, w, h, out, pw, ph);
             }
             // поверх видео пусто — кадр mpv уже в буфере, проходить по нему незачем
             self.scratch_clean = !drew;
@@ -457,7 +457,7 @@ impl App {
         surf.commit();
     }
 
-    fn zone_at(&self, x: f64, y: f64) -> Option<yami_px::ui::Zone<Act>> {
+    fn zone_at(&self, x: f64, y: f64) -> Option<nemo_px::ui::Zone<Act>> {
         self.zones.iter().rev().find(|z| z.r.contains(x, y)).cloned()
     }
 

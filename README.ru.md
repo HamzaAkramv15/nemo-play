@@ -1,16 +1,16 @@
-# yami-play
+# nemo-play
 
 [English](README.md) · Русский
 
 Плеер видео и музыки для Wayland: своё окно и управление, а всё, что касается форматов, отдано
 libmpv, которая подгружается при запуске: любые контейнеры и кодеки, что знает ffmpeg, аппаратное
 декодирование, субтитры, дорожки звука, потоки по ссылке. Часть рабочего стола
-[yami](https://github.com/Trendorin/yami), которая работает и сама по себе в любом
-Wayland-композиторе: шелл yami не нужен.
+[Nemo](https://github.com/HamzaAkramv15/nemo), которая работает и сама по себе в любом
+Wayland-композиторе: шелл nemo не нужен.
 
-| нейтральный вид (`plain`) | пиксельный вид (`yami`) |
+| нейтральный вид (`plain`) | пиксельный вид (`nemo`) |
 |---|---|
-| ![yami-play в нейтральном виде](.github/assets/plain.png) | ![yami-play в пиксельном виде](.github/assets/pixel.png) |
+| ![nemo-play в нейтральном виде](.github/assets/plain.png) | ![nemo-play в пиксельном виде](.github/assets/pixel.png) |
 
 ## Что умеет
 
@@ -25,31 +25,31 @@ Wayland-композиторе: шелл yami не нужен.
 **Один файл** (x86_64, glibc 2.34 или новее) и libmpv из твоего дистрибутива (`mpv` или `libmpv`):
 
 ```sh
-curl -LO https://github.com/Trendorin/yami/releases/latest/download/yami-play
-chmod +x yami-play
-./yami-play install
+curl -LO https://github.com/HamzaAkramv15/nemo/releases/latest/download/nemo-play
+chmod +x nemo-play
+./nemo-play install
 ```
 
 Без Rust и root. `install` спросит язык, вид и открывать ли видео и музыку в нём по умолчанию,
 покажет, что изменит, и запишет в `~/.local` только после твоего «да» (`--yes` берёт ответы по
 умолчанию, `--all` отвечает «да» на всё).
 
-**Из исходников** (Rust 1.89 или новее): `git clone https://github.com/Trendorin/yami-play`, затем
-`cargo build --release --locked` и `target/release/yami-play install`. Для сборки libmpv не нужна:
-она открывается при запуске. Библиотека рисования yami-px приходит при сборке из репозитория
-[yami](https://github.com/Trendorin/yami).
+**Из исходников** (Rust 1.89 или новее): `git clone https://github.com/HamzaAkramv15/nemo-play`, затем
+`cargo build --release --locked` и `target/release/nemo-play install`. Для сборки libmpv не нужна:
+она открывается при запуске. Библиотека рисования nemo-px приходит при сборке из репозитория
+[Nemo](https://github.com/HamzaAkramv15/nemo).
 
-Нужны wayland, libxkbcommon и libmpv (`yami-play deps`); `yami-play uninstall` убирает всё обратно.
+Нужны wayland, libxkbcommon и libmpv (`nemo-play deps`); `nemo-play uninstall` убирает всё обратно.
 
 ## Как пользоваться
 
 ```sh
-yami-play [ФАЙЛ|ПАПКА|URL…]
-yami-play shot -o ПАПКА     # окно в PNG без Wayland и без mpv
-YAMI_PLAY_OPTS="hwdec=no,sub-font-size=40" yami-play film.mkv   # любая опция mpv
+nemo-play [ФАЙЛ|ПАПКА|URL…]
+nemo-play shot -o ПАПКА     # окно в PNG без Wayland и без mpv
+NEMO_PLAY_OPTS="hwdec=no,sub-font-size=40" nemo-play film.mkv   # любая опция mpv
 ```
 
-Свой `mpv.conf` yami-play не читает: `YAMI_PLAY_OPTS` принимает пары `ключ=значение` через запятую.
+Свой `mpv.conf` nemo-play не читает: `NEMO_PLAY_OPTS` принимает пары `ключ=значение` через запятую.
 
 | Клавиши | |
 |---|---|
@@ -71,12 +71,12 @@ YAMI_PLAY_OPTS="hwdec=no,sub-font-size=40" yami-play film.mkv   # любая о�
 
 | Файл | Что |
 |---|---|
-| `~/.config/yami/style.json` | вид всех программ yami: тема пишется один раз, все её берут |
-| `~/.config/yami/style.play.json` | чем yami-play отличается (только эти ключи) |
+| `~/.config/nemo/style.json` | вид всех программ nemo: тема пишется один раз, все её берут |
+| `~/.config/nemo/style.play.json` | чем nemo-play отличается (только эти ключи) |
 
 | Ключ | Значения |
 |---|---|
-| `preset` | `plain` (нейтральный) или `yami` (пиксель-арт: целые пиксели, углы с вырезом, шрифт Tiny5 внутри бинаря) |
+| `preset` | `plain` (нейтральный) или `nemo` (пиксель-арт: целые пиксели, углы с вырезом, шрифт Tiny5 внутри бинаря) |
 | `palette`, `accent` | `blood`, `ash`, `sakura`, `amber`, `venom`, `ice`, `dusk`; или любой `#rrggbb`: остальная палитра строится от него |
 | `light` | `true` или `false`; нет ключа — как в системе |
 | `corners`, `radius` | `notch`, `round` или `square`; радиус в пикселях |
@@ -87,9 +87,9 @@ YAMI_PLAY_OPTS="hwdec=no,sub-font-size=40" yami-play film.mkv   # любая о�
 | `colors` | любой из `bg panel surface surfaceHi codeBg border dim accent deep glow bright selection text textDim textFaint onAccent textHi ok warn` |
 | `lang` | `ru`, `en`, `pt-BR`, `es`, `de`, `fr`, `uk`, `pl`; пусто — как в системе |
 
-Например, управление в пиксельном виде и красном цвете темы: `{ "preset": "yami", "palette":
+Например, управление в пиксельном виде и красном цвете темы: `{ "preset": "nemo", "palette":
 "blood" }`, или прямоугольное и плоское: `{ "preset": "plain", "corners": "square", "shadow": "none" }`.
-В рабочем столе yami `style.json` пишет сам шелл; `style.play.json` всё равно главнее.
+В рабочем столе nemo `style.json` пишет сам шелл; `style.play.json` всё равно главнее.
 
 ## Лицензия
 
