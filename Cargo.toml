@@ -1,6 +1,6 @@
 [package]
 name = "nemo-play"
-version = "3.0.0"
+version = "3.2.0"
 edition = "2021"
 description = "Video and music player for Wayland (libmpv, loaded at run time)"
 license = "MIT"
