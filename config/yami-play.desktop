@@ -1,14 +1,14 @@
 [Desktop Entry]
 Type=Application
-Name=Player
-Name[pt_BR]=Player
-Name[ru]=Плеер
+Name=Nemo Player
+Name[pt_BR]=Nemo Player
+Name[ru]=Nemo Плеер
 GenericName=Video and Music Player
 GenericName[pt_BR]=Reprodutor de vídeo e música
 GenericName[ru]=Видео и музыка
-Comment=Pixel-art video and music player of the yami shell
-Comment[pt_BR]=Reprodutor de vídeo e música em pixel art do yami
-Comment[ru]=Пиксельный плеер видео и музыки шелла yami
+Comment=Pixel-art video and music player of the Nemo shell
+Comment[pt_BR]=Reprodutor de vídeo e música em pixel art do Nemo
+Comment[ru]=Пиксельный плеер видео и музыки шелла Nemo
 Exec=yami-play %U
 Icon=yami-play
 Terminal=false
