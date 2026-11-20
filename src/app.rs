@@ -79,6 +79,8 @@ pub struct App {
     /// холст интерфейса (HiDPI) весь прозрачный: чистить перед кадром не нужно
     scratch_clean: bool,
     frame_pending: bool,
+    wheel_v: nemo_px::wheel::Steps,
+    wheel_h: nemo_px::wheel::Steps,
     anim: bool,
     zones: Vec<nemo_px::ui::Zone<Act>>,
     fonts: Fonts,
@@ -240,6 +242,8 @@ pub fn run(mut p: P) -> i32 {
         configured: false,
         dirty: true,
         frame_pending: false,
+        wheel_v: Default::default(),
+        wheel_h: Default::default(),
         scratch_clean: false,
         anim: false,
         zones: vec![],
@@ -639,8 +643,12 @@ impl App {
                 self.effects();
             }
             PointerEventKind::Axis { vertical, horizontal, .. } => {
-                let d = |a: &smithay_client_toolkit::seat::pointer::AxisScroll| if a.value120 != 0 { a.value120 as f64 / 120.0 } else if a.discrete != 0 { a.discrete as f64 } else { a.absolute / 15.0 };
-                let (dv, dh) = (d(&vertical), d(&horizontal));
+                // щелчок колеса — шаг; тачпад копится в целые шаги, а не меняет громкость и перематывает на каждый свой сдвиг
+                let step = |a: &smithay_client_toolkit::seat::pointer::AxisScroll, acc: &mut nemo_px::wheel::Steps| match nemo_px::wheel::scroll_of(a.discrete, a.value120, a.absolute) {
+                    Some(s) => acc.feed(s) as f64,
+                    None => 0.0,
+                };
+                let (dv, dh) = (step(&vertical, &mut self.wheel_v), step(&horizontal, &mut self.wheel_h));
                 self.p.active_at = Instant::now();
                 let over_seek = matches!(self.zone_at(x, y).map(|z| z.act), Some(Act::Seek));
                 if dh.abs() >= 0.5 || over_seek && dv.abs() >= 0.5 {
