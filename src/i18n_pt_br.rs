@@ -1,6 +1,9 @@
 // Brazilian Portuguese. Keys are the English reference labels.
 #[rustfmt::skip]
 const PT_BR: &[(&str, &str)] = &[
+    ("cannot open", "não foi possível abrir"),
+    ("PageDown or N: the next file", "PageDown ou N: próximo arquivo"),
+    ("Esc or Q: close", "Esc ou Q: fechar"),
     ("CPU", "CPU"),
     ("audio", "áudio"),
     ("audio track · a", "faixa de áudio · a"),

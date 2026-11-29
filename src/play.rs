@@ -360,6 +360,25 @@ fn ease(born: Instant, ms: f32, p: &P) -> f32 {
     1.0 - (1.0 - t).powi(3)
 }
 
+/// ответ mpv при ошибке словами: что случилось и что с этим делать (сырую строку mpv видно только в подробностях `i`)
+pub fn explain_error(raw: &str) -> String {
+    let l = raw.to_lowercase();
+    let any = |ks: &[&str]| ks.iter().any(|k| l.contains(k));
+    if any(&["unrecognized file format"]) {
+        crate::tf!("формат не распознан: это не медиафайл или не хватает кодека (проверь, что ffmpeg установлен полностью)", "the format was not recognised: it is not a media file, or a codec is missing (check that ffmpeg is fully installed)", "formato não reconhecido: não é um arquivo de mídia ou falta um codec (verifique a instalação do ffmpeg)")
+    } else if any(&["no such file", "loading failed", "failed to open", "file not found"]) {
+        crate::tf!("файл не открылся: его нет, его переместили или нет прав на чтение", "the file did not open: it is missing, was moved, or cannot be read", "o arquivo não abriu: não existe, foi movido ou não pode ser lido")
+    } else if any(&["permission denied"]) {
+        crate::tf!("нет прав на чтение файла", "no permission to read the file", "sem permissão para ler o arquivo")
+    } else if any(&["http error", "connection", "network", "timed out", "could not resolve", "protocol not found"]) {
+        crate::tf!("нет связи с адресом: проверь сеть и ссылку", "no connection to the address: check the network and the link", "sem conexão com o endereço: verifique a rede e o link")
+    } else if any(&["audio/video output", "output initialization", "init failed", "vo/gpu", "ao/"]) {
+        crate::tf!("не удалось вывести картинку или звук: проверь драйвер видео и звуковой сервер", "picture or sound output failed: check the video driver and the sound server", "falha na saída de imagem ou som: verifique o driver de vídeo e o servidor de som")
+    } else {
+        raw.to_string()
+    }
+}
+
 /// интерфейс поверх кадра. `bg` — кадра нет (музыка без обложки, загрузка, ошибка): фон темы
 /// true — на холсте что-то нарисовано (false: панели спрятаны, поверх кадра видео пусто)
 pub fn draw(ui: &mut Ui, p: &P, w: i32, h: i32, bg: bool) -> bool {
@@ -368,7 +387,7 @@ pub fn draw(ui: &mut Ui, p: &P, w: i32, h: i32, bg: bool) -> bool {
     if bg {
         ui.cv.clear(t.bg.alpha(t.glass.max(0.92)));
         let (icon, msg) = match &p.err {
-            Some(e) => ("screen", crate::tf!("не открывается: {}", "cannot open: {}", "não foi possível abrir: {}", e)),
+            Some(e) => ("screen", explain_error(e)),
             None if !p.loaded => {
                 let dots = ".".repeat(1 + (p.born.elapsed().as_millis() / 250 % 3) as usize);
                 ui.anim = true;
@@ -381,12 +400,26 @@ pub fn draw(ui: &mut Ui, p: &P, w: i32, h: i32, bg: bool) -> bool {
         if p.loaded && p.err.is_none() {
             ui.cv.text_center(ui.f, PX, R::new(0, h / 2 + 4, w, 22), &p.name(), t.text);
         }
-        ui.cv.text_center(ui.f, PX, R::new(0, h / 2 + 30, w, 20), &msg, t.text_faint);
+        if p.err.is_some() {
+            // что не открылось, чем объясняется и что делать дальше
+            ui.cv.text_center(ui.f, PX, R::new(0, h / 2 + 4, w, 22), &crate::i18n::tr("не открывается"), t.text);
+            let wrapped = ui.f.wrap(PX, &msg, (w - 80).max(200), 3);
+            for (i, line) in wrapped.iter().enumerate() {
+                ui.cv.text_center(ui.f, PX, R::new(0, h / 2 + 30 + 20 * i as i32, w, 20), line, t.text_faint);
+            }
+            let hint = if p.idx + 1 < p.list.len() { crate::i18n::tr("PageDown или N — следующий файл") } else { crate::i18n::tr("Esc или Q — закрыть") };
+            ui.cv.text_center(ui.f, PX, R::new(0, h / 2 + 30 + 20 * wrapped.len() as i32 + 12, w, 20), &hint, t.text_dim);
+        } else {
+            ui.cv.text_center(ui.f, PX, R::new(0, h / 2 + 30, w, 20), &msg, t.text_faint);
+        }
     }
     ui.zone(R::new(0, 0, w, h), Act::Bg, Cur::Default);
     if p.ui_visible() {
         top(ui, p, w);
-        bottom(ui, p, w, h);
+        // при ошибке нечего перематывать: панель со старым временем и кнопкой «пауза» только путает
+        if p.err.is_none() {
+            bottom(ui, p, w, h);
+        }
         drew = true;
     } else if p.buffering {
         bottom_line(ui, p, w, h);
@@ -630,5 +663,19 @@ mod t {
         v.sort_by(|a, b| nemo_px::paths::natural(a, b));
         assert_eq!(v, ["ep1.mkv", "ep2.mkv", "ep10.mkv"]);
         assert_eq!(nemo_px::clock(3725.0), "1:02:05");
+    }
+}
+
+#[cfg(test)]
+mod error_tests {
+    #[test]
+    fn mpv_errors_are_told_in_plain_words() {
+        use super::explain_error;
+        for raw in ["unrecognized file format", "loading failed", "No such file or directory", "Permission denied", "HTTP error 404 Not Found", "Audio/Video output initialization failed"] {
+            let t = explain_error(raw);
+            assert!(t != raw && !t.is_empty(), "{raw} -> {t}");
+        }
+        assert_ne!(explain_error("unrecognized file format"), explain_error("loading failed"));
+        assert_eq!(explain_error("something new"), "something new", "an unknown answer is shown as it is");
     }
 }

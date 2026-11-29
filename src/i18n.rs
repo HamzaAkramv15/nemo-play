@@ -108,6 +108,9 @@ include!("i18n_pl.rs");
 
 const PAIRS: &[(&str, &str)] = &[
     ("открываю", "opening"),
+    ("не открывается", "cannot open"),
+    ("PageDown или N — следующий файл", "PageDown or N: the next file"),
+    ("Esc или Q — закрыть", "Esc or Q: close"),
     ("сведения", "details"),
     ("формат", "format"),
     ("видео", "video"),
