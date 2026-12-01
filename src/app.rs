@@ -47,7 +47,13 @@ enum Drag {
     Vol(i32, i32),
 }
 
+/// a request of the screen reader: the index of the control and whether to press it (false: only focus)
+struct A11yReq(usize, bool);
+
 pub struct App {
+    /// the controls of the last frame for the screen reader (nemo_px::a11y_bridge)
+    reader: nemo_px::a11y_bridge::Reader,
+    a11y_tx: calloop::channel::Sender<A11yReq>,
     conn: Connection,
     qh: QueueHandle<App>,
     handle: LoopHandle<'static, App>,
@@ -108,6 +114,20 @@ pub fn run(mut p: P) -> i32 {
     // mpv будит цикл из своих нитей
     let (ping, ping_src) = calloop::ping::make_ping().expect("ping");
     handle.insert_source(ping_src, |_, _, app: &mut App| app.pump()).expect("ping source");
+    let (a11y_tx, a11y_rx) = calloop::channel::channel::<A11yReq>();
+    handle
+        .insert_source(a11y_rx, |e, _, app: &mut App| {
+            if let calloop::channel::Event::Msg(A11yReq(i, true)) = e {
+                // a press from the screen reader is a click on the control under the centre of that node
+                let act = app.reader.node(i).and_then(|n| nemo_px::a11y::zone_for(&app.zones, n)).map(|z| z.act.clone());
+                if let Some(Act::Btn(b)) = act {
+                    app.p.btn(b);
+                    app.effects();
+                    app.dirty = true;
+                }
+            }
+        })
+        .expect("a11y channel");
     let state = crate::paths::state_dir().join("play");
     let _ = std::fs::create_dir_all(&state);
     // позиции «продолжить с того же места» mpv не чистит сам: год не открывали — забыть
@@ -237,6 +257,8 @@ pub fn run(mut p: P) -> i32 {
         mods: Modifiers::default(),
         drag: None,
         press_act: None,
+        reader: Default::default(),
+        a11y_tx,
         last_click: None,
         pool: None,
         configured: false,
@@ -431,9 +453,19 @@ impl App {
                 out
             };
             let mut ui = Ui { cv: Canvas::new(buf, w, h), f: &mut self.fonts, ic: &mut self.icons, t: self.p.look.theme, zones: vec![], ptr: self.p.ptr, down: self.press_act.is_some(), anim: false, blink: true, tr: crate::i18n::tr };
+            self.reader.begin();
             drew = crate::play::draw(&mut ui, &self.p, w, h, !video);
             self.zones = std::mem::take(&mut ui.zones);
             self.anim = ui.anim;
+        }
+        {
+            let tx = self.a11y_tx.clone();
+            let title = self.p.win_title();
+            self.reader.end("", &title, move || {
+                Box::new(move |i, press| {
+                    let _ = tx.send(A11yReq(i, press));
+                })
+            });
         }
         if up {
             // SAFETY: тот же буфер пула; прошлая ссылка `out` больше не используется
